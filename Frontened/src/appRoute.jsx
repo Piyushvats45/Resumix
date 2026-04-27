@@ -6,7 +6,6 @@ import Home from "./features/interview/pages/Home";
 import InterviewR from "./features/interview/pages/InterviewR";
 
 
-
 export const router = createBrowserRouter([
 
     {
