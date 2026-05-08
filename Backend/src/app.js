@@ -4,12 +4,17 @@ const cors = require('cors')
 
 const app = express()
 
-app.use(express.json())
-app.use(cookieParser())
+
 app.use(cors({
-    origin:"http://localhost:5173",
+    origin: [
+    "http://localhost:5173",
+    "https://resumix-nk8p.onrender.com"
+  ],
     credentials: true
 }))
+
+app.use(express.json())
+app.use(cookieParser())
 
 const authRouter = require('./routes/authRoute')
 const interviewRouter = require('./routes/interviewRoute')
