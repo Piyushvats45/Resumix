@@ -7,7 +7,7 @@ const tokenBlacklistModel = require("../models/blacklistModel")
  * - user register controller
  * - POST /api/auth/register
  */
-async function register(req,res) {
+async function register(req, res) {
     const { username, email, password } = req.body
 
     if (!username || !email || !password) {
@@ -17,7 +17,7 @@ async function register(req,res) {
     }
 
     const isUserAlreadyExists = await userModel.findOne({
-        $or: [ { username }, { email } ]
+        $or: [{ username }, { email }]
     })
     if (isUserAlreadyExists) {
         return res.status(400).json({
@@ -39,10 +39,17 @@ async function register(req,res) {
         { expiresIn: "1d" }
     )
 
-    res.cookie("token", token)
+    // res.cookie("token", token)
+    res.cookie("token", token, {
+        httpOnly: true,
+        secure: true,
+        sameSite: "None",
+        maxAge: 7 * 24 * 60 * 60 * 1000
+    });
 
     res.status(201).json({
         message: "User registered successfully",
+        token,
         user: {
             id: user._id,
             username: user.username,
@@ -55,7 +62,7 @@ async function register(req,res) {
  * - user login controller
  * - POST /api/auth/login
  */
-async function login(req,res) {
+async function login(req, res) {
     const { email, password } = req.body
 
     const user = await userModel.findOne({ email })
@@ -79,9 +86,16 @@ async function login(req,res) {
         { expiresIn: "1d" }
     )
 
-    res.cookie("token", token)
+    // res.cookie("token", token)
+    res.cookie("token", token, {
+        httpOnly: true,
+        secure: true,
+        sameSite: "None",
+        maxAge: 7 * 24 * 60 * 60 * 1000
+    });
     res.status(200).json({
         message: "User loggedIn successfully.",
+        token,
         user: {
             id: user._id,
             username: user.username,
@@ -94,14 +108,19 @@ async function login(req,res) {
  * - user logout controller
  * - POST /api/auth/logout
  */
-async function logout(req,res) {
+async function logout(req, res) {
     const token = req.cookies.token
 
     if (token) {
         await tokenBlacklistModel.create({ token })
     }
 
-    res.clearCookie("token")
+    // res.clearCookie("token")
+    res.clearCookie("token", {
+        httpOnly: true,
+        secure: true,
+        sameSite: "None"
+    })
 
     res.status(200).json({
         message: "User logged out successfully"
@@ -112,7 +131,7 @@ async function logout(req,res) {
  * - get the user detail
  * - GET /api/auth/get-me
  */
-async function getMe(req,res) {
+async function getMe(req, res) {
     const user = await userModel.findById(req.user.id)
 
     res.status(200).json({

@@ -3,7 +3,7 @@ const cookieParser = require('cookie-parser')
 const cors = require('cors')
 
 const app = express()
-
+app.use(cookieParser())
 
 app.use(cors({
     origin: [
@@ -14,7 +14,7 @@ app.use(cors({
 }))
 
 app.use(express.json())
-app.use(cookieParser())
+
 
 const authRouter = require('./routes/authRoute')
 const interviewRouter = require('./routes/interviewRoute')
