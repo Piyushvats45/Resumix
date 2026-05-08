@@ -2,32 +2,63 @@ const pdfParse = require("pdf-parse")
 const { generateInterviewReport, generateResumePdf } = require("../services/ai")
 const interviewReportModel = require("../models/interviewReport.Model")
 
-async function generateInterviewReportController(req,res) {
-    
-    const resumeContent = await (new pdfParse.PDFParse(Uint8Array.from(req.file.buffer))).getText()
-    const { selfDescription, jobDescription } = req.body
+/**
+ * - user Generate report controller
+ * - POST /api/interview/
+ */
+async function generateInterviewReportController(req, res) {
 
-    const interViewReportByAi = await generateInterviewReport({
-        resume: resumeContent.text,
-        selfDescription,
-        jobDescription
-    })
+    try {
 
-    const interviewReport = await interviewReportModel.create({
-        user: req.user.id,
-        resume: resumeContent.text,
-        selfDescription,
-        jobDescription,
-        ...interViewReportByAi
-    })
+        const { selfDescription, jobDescription } = req.body
 
-    res.status(201).json({
-        message: "Interview report generated successfully.",
-        interviewReport
-    })
-    
+        let resumeText = ""
+
+        // If resume uploaded
+        if (req.file) {
+
+            const pdfData = await pdfParse(req.file.buffer)
+            resumeText = pdfData.text
+        }
+
+        if (!resumeText && !selfDescription) {
+            return res.status(400).json({
+                message: "Either resume or self description is required."
+            })
+        }
+
+        const interViewReportByAi = await generateInterviewReport({
+            resume: resumeText,
+            selfDescription,
+            jobDescription
+        })
+
+        const interviewReport = await interviewReportModel.create({
+            user: req.user.id,
+            resume: resumeText,
+            selfDescription,
+            jobDescription,
+            ...interViewReportByAi
+        })
+
+        res.status(201).json({
+            message: "Interview report generated successfully.",
+            interviewReport
+        })
+
+    } catch (error) {
+
+        console.error("Interview generation error:", error)
+        res.status(500).json({
+            message: error.message
+        })
+    }
 }
 
+/**
+ * GET /api/interview/report/:interviewId
+ * get interview report by interviewId controller.
+ */
 async function getInterviewReportById(req,res) {
     const { interviewId } = req.params
 
@@ -45,6 +76,10 @@ async function getInterviewReportById(req,res) {
     })
 }
 
+/**
+ * GET /api/interview/
+ * get all interview reports of logged in user controller.
+ */
 async function getAllInterviewReports(req, res) {
     const interviewReports = await interviewReportModel.find({ user: req.user.id }).sort({ createdAt: -1 }).select("-resume -selfDescription -jobDescription -__v -technicalQuestions -behavioralQuestions -skillGaps -preparationPlan")
 
@@ -54,6 +89,10 @@ async function getAllInterviewReports(req, res) {
     })
 }
 
+/**
+ * GET /api/interview/resume/pdf
+ * generate resume controller
+ */
 async function generateResumePdfController(req, res){
     const { interviewReportId } = req.params
 

@@ -1,4 +1,3 @@
-const mongoose = require('mongoose');
 
 /**
  * - job description schema : String
@@ -26,6 +25,7 @@ const mongoose = require('mongoose');
  * - preparation plan :[{},{}]
  */
 
+const mongoose = require('mongoose');
 const technicalQuestionSchema = new mongoose.Schema({
     question: {
         type: String,

@@ -6,4 +6,5 @@ I built an AI-powered resume analysis system that takes a user’s resume, self-
 - NodeJs
 - ExpressJs
 - MongoDb
+- JWT
 - GeminiAPI

@@ -22,7 +22,7 @@ const interviewReportSchema = z.object({
     })).describe("Behavioral questions that can be asked in the interview along with their intention and how to answer them"),
     skillGaps: z.array(z.object({
         skill: z.string().describe("The skill which the candidate is lacking"),
-        severity: z.enum([ "low", "medium", "high" ]).describe("The severity of this skill gap, i.e. how important is this skill for the job and how much it can impact the candidate's chances")
+        severity: z.enum(["low", "medium", "high"]).describe("The severity of this skill gap, i.e. how important is this skill for the job and how much it can impact the candidate's chances")
     })).describe("List of skill gaps in the candidate's profile along with their severity"),
     preparationPlan: z.array(z.object({
         day: z.number().describe("The day number in the preparation plan, starting from 1"),
@@ -32,23 +32,83 @@ const interviewReportSchema = z.object({
     title: z.string().describe("The title of the job for which the interview report is generated"),
 })
 
-async function generateInterviewReport({ resume, selfDescription, jobDescription }){
+async function generateInterviewReport({ resume, selfDescription, jobDescription }) {
 
-    const prompt = `Generate an interview report for a candidate with the following details:
-                        Resume: ${resume}
-                        Self Description: ${selfDescription}
-                        Job Description: ${jobDescription}`
+
+    const prompt = `
+    You are an interview preparation AI.
+
+    Return ONLY valid JSON.
+
+    Do not return explanation.
+    Do not return markdown.
+    Do not return extra text.
+
+    JSON format:
+
+    {
+    "title": "string",
+    "matchScore": number,
+    "technicalQuestions": [
+        {
+        "question": "string",
+        "intention": "string",
+        "answer": "string"
+        }
+    ],
+    "behavioralQuestions": [
+        {
+        "question": "string",
+        "intention": "string",
+        "answer": "string"
+        }
+    ],
+    "skillGaps": [
+        {
+        "skill": "string",
+        "severity": "low | medium | high"
+        }
+    ],
+    "preparationPlan": [
+        {
+        "day": number,
+        "focus": "string",
+        "tasks": ["string"]
+        }
+    ]
+    }
+
+    Generate minimum:
+    - 5 technical questions
+    - 4 behavioral questions
+    - 4 preparation days
+
+    Resume:
+    ${resume}
+
+    Self Description:
+    ${selfDescription}
+
+    Job Description:
+    ${jobDescription}
+    `
 
     const response = await ai.models.generateContent({
-        model: "gemini-3-flash-preview",
-        // model: "gemini-2.5-flash",
+        model: "gemini-2.5-flash",
         contents: prompt,
-        config: {
-            responseMimeType: "application/json",
-            responseSchema: zodToJsonSchema(interviewReportSchema),
-        }
+
     })
-    return JSON.parse(response.text)
+
+    const text = response.candidates[0].content.parts[0].text
+
+    // console.log(text)
+
+    const cleanedText = text
+        .replace(/```json/g, "")
+        .replace(/```/g, "")
+        .trim()
+
+    return JSON.parse(cleanedText)
 }
 
 async function generatePdfFromHtml(htmlContent) {
@@ -70,7 +130,7 @@ async function generatePdfFromHtml(htmlContent) {
     return pdfBuffer
 }
 
-async function generateResumePdf({resume, selfDescription, jobDescription}) {
+async function generateResumePdf({ resume, selfDescription, jobDescription }) {
     const resumePdfSchema = z.object({
         html: z.string().describe("The HTML content of the resume which can be converted to PDF using any library like puppeteer")
     })
